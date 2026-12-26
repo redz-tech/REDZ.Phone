@@ -3,6 +3,15 @@
 All notable changes to **REDZ.Phone**. Versions are its own and independent of any host application.
 Listed newest → oldest.
 
+## 0.5.2 - On a phone the country list opens with countries in it
+- **No keyboard at the opening** (`pointer: coarse`). The list focused its search, the keyboard came up over it and only
+  the empty search row was seen. Now the search opens with `inputmode="none"`; a tap on it brings the keyboard.
+- **The list fits what is left of the screen.** At the opening and whenever the keyboard comes or goes, the nearest
+  scroller moves the list in, the field staying over it while there is room, and the countries get the height that is left.
+- **Safari: a press on the country button closes an open list.** Safari gives a pressed button no focus, so the list closed
+  on the way and the same press opened it again.
+- Found by the tourism session on a Samsung A07 and an iPhone, with a working stopgap this fix is built on.
+
 ## 0.5.1 - The country button opens on the first press in Safari
 - **A redraw writes only what changed.** Leaving the input redrew the country button with the same content: the text
   of `.rzp-code` was set again, which replaces its text node, and the label and padding were written again. Safari

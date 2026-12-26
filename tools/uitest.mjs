@@ -550,6 +550,48 @@ test('no country yet: the button shows a globe and the word', async (p, expect) 
 	expect('the word comes from texts.country', l.word === 'Страна', l);
 });
 
+test('a phone: the list opens without the keyboard and fits what the screen leaves', async (p, expect) => {
+	await p.send('Emulation.setDeviceMetricsOverride', {width: 390, height: 600, deviceScaleFactor: 1, mobile: true});
+	await p.send('Emulation.setTouchEmulationEnabled', {enabled: true, maxTouchPoints: 5});
+	const fits = () => p.ev(`(() => { const l = document.querySelector('.rzp-options').getBoundingClientRect(), s = document.querySelector('.rzp-search').getBoundingClientRect();
+		return {top: Math.round(s.top), low: Math.round(l.bottom), high: Math.round(l.height), screen: innerHeight, page: Math.round(scrollY)}; })()`);
+	try {
+		await p.mount({country: 'TH'});
+		await p.ev(`(() => { const s = document.getElementById('stage'); s.id = 'box'; s.style.cssText = 'position:fixed;inset:0;overflow:auto'; s.prepend(document.createElement('div')); s.firstChild.style.height = '480px'; })()`);
+		await p.tap('.rzp-country');
+		await p.waitFor(`document.querySelector('.rzp').classList.contains('is-open')`);
+		let at = await fits();
+		expect('the search holds the focus with no keyboard', await p.ev(`document.activeElement.className + ' ' + document.activeElement.inputMode`) === 'rzp-search none');
+		expect('the whole list is on the screen, five countries or more', at.top >= 0 && at.low <= at.screen && at.high >= 200, at);
+		expect('the chosen country is in sight', await p.ev(`(() => { const c = document.querySelector('.rzp-options .is-active').getBoundingClientRect(), l = document.querySelector('.rzp-options').getBoundingClientRect(); return c.top >= l.top - 1 && c.bottom <= l.bottom + 1; })()`));
+		await p.tap('.rzp-search');
+		await sleep(100);
+		expect('a tap on the search asks for the keyboard, the list stays', await p.ev(`document.activeElement.className + ' ' + document.activeElement.inputMode + ' ' + document.querySelector('.rzp').classList.contains('is-open')`) === 'rzp-search search true');
+		await p.send('Emulation.setDeviceMetricsOverride', {width: 390, height: 230, deviceScaleFactor: 1, mobile: true});
+		await sleep(500);
+		at = await fits();
+		expect('the keyboard is up: the list shrinks into what is left', at.top >= 0 && at.low <= at.screen && at.high >= 96, at);
+		await p.type('isr');
+		expect('typing searches', (await p.options()).join() === 'IL', await p.options());
+		await p.tap('.rzp-country');
+		await sleep(100);
+		expect('a tap on the country button closes the list', !await p.ev(`document.querySelector('.rzp').classList.contains('is-open')`));
+		await p.tap('.rzp-country');
+		await sleep(100);
+		expect('opened again: no keyboard again', await p.attr('.rzp-search', 'inputmode') === 'none', await p.attr('.rzp-search', 'inputmode'));
+	} finally {
+		await p.send('Emulation.setTouchEmulationEnabled', {enabled: false});
+		await p.send('Emulation.setDeviceMetricsOverride', {width: 800, height: 900, deviceScaleFactor: 1, mobile: false});
+	}
+});
+
+test('a mouse: the search has its usual keyboard', async (p, expect) => {
+	await p.mount({country: 'TH'});
+	await p.click('.rzp-country');
+	expect('focused, no inputmode', await p.ev(`document.activeElement.className + ' ' + document.activeElement.hasAttribute('inputmode')`) === 'rzp-search false');
+	expect('no height of its own', await p.ev(`document.querySelector('.rzp-options').style.maxHeight`) === '');
+});
+
 test('touch: tap the button, tap a country, tap a method', async (p, expect) => {
 	await p.send('Emulation.setDeviceMetricsOverride', {width: 390, height: 844, deviceScaleFactor: 2, mobile: true});
 	await p.send('Emulation.setTouchEmulationEnabled', {enabled: true, maxTouchPoints: 5});

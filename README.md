@@ -13,7 +13,7 @@ REDZ_Phone_Parse($_POST['phone'], $_POST['phone_country'], ['MOBILE'])['e164']; 
 **Demo:** <https://redz-tech.github.io/REDZ.Phone/> (English, Русский, ไทย, עברית, 中文). In code: `REDZ.Phone` in the
 browser, functions `REDZ_Phone_*` in PHP.
 
-> **Status: 0.5.1, the engine and the field.** Offline checks only, no network. Coming next: an optional paid check
+> **Status: 0.5.2, the engine and the field.** Offline checks only, no network. Coming next: an optional paid check
 > that the number really works in the contact method the person chose (call, WhatsApp, Telegram). See `changelog.md`.
 
 ---
@@ -120,6 +120,8 @@ number while it is typed (input masks break pasting).
   `aria-activedescendant` over a `listbox`; methods are a `radiogroup` with arrow keys; the message is tied to the
   input with `aria-describedby` and `aria-invalid`. Keys: Enter, Space or ↓ opens the list, a letter opens it
   with that letter searched, ↑ ↓ PageUp PageDown move, Enter picks, Escape closes.
+- **On a phone** the list opens without the on-screen keyboard and fits the screen: the nearest scroller moves it in, and
+  `.rzp-options` gets an inline `max-height` where there is less room. A tap on the search brings the keyboard.
 
 ### Options
 

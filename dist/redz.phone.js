@@ -1,4 +1,4 @@
-/*! REDZ.Phone 0.5.1 | MIT | metadata: Google libphonenumber v9.0.41 (Apache-2.0) | engine: libphonenumber-js (MIT) | icons: Bootstrap Icons (MIT), Simple Icons (CC0) | see NOTICE */
+/*! REDZ.Phone 0.5.2 | MIT | metadata: Google libphonenumber v9.0.41 (Apache-2.0) | engine: libphonenumber-js (MIT) | icons: Bootstrap Icons (MIT), Simple Icons (CC0) | see NOTICE */
 var REDZ = REDZ || {};
 REDZ.Phone = (() => {
   var __defProp = Object.defineProperty;
@@ -2283,7 +2283,7 @@ REDZ.Phone = (() => {
   var TYPES = ["FIXED_LINE", "MOBILE", "FIXED_LINE_OR_MOBILE", "TOLL_FREE", "PREMIUM_RATE", "SHARED_COST", "VOIP", "PERSONAL_NUMBER", "PAGER", "UAN", "VOICEMAIL"];
   var DIGIT_ZEROS = [48, 1632, 1776, 1984, 2406, 2534, 2662, 2790, 2918, 3046, 3174, 3302, 3430, 3558, 3664, 3792, 3872, 4160, 4240, 6112, 6160, 6470, 6608, 6784, 6800, 6992, 7088, 7232, 7248, 42528, 43216, 43264, 43472, 43504, 43600, 44016, 65296, 66720, 68912, 68928, 69734, 69872, 69942, 70096, 70384, 70736, 70864, 71248, 71360, 71376, 71386, 71472, 71904, 72016, 72688, 72784, 73040, 73120, 73184, 73552, 90416, 92768, 92864, 93008, 93552, 118e3, 120782, 120792, 120802, 120812, 120822, 123200, 123632, 124144, 124401, 125264, 130032];
   var SCRIPT = typeof document !== "undefined" && document.currentScript ? document.currentScript.src : "";
-  var version = "0.5.1";
+  var version = "0.5.2";
   var google = "v9.0.41";
   var meta = null;
   var loading = null;
@@ -2519,6 +2519,8 @@ REDZ.Phone = (() => {
     line: [24, "M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"]
   };
   var SAVED = ["dir", "autocomplete", "inputmode", "placeholder", "aria-describedby", "aria-invalid"];
+  var TIGHT = 240;
+  var coarse = () => window.matchMedia("(pointer: coarse)").matches;
   var fields = /* @__PURE__ */ new WeakMap();
   var byLanguage = /* @__PURE__ */ new Map();
   var serial = 0;
@@ -2549,11 +2551,13 @@ REDZ.Phone = (() => {
       note: "",
       look: "",
       open: false,
+      pressed: false,
       items: null,
       visible: [],
       active: -1
     };
     let codes = {};
+    let later = 0;
     const saved = Object.fromEntries(SAVED.map((a) => [a, input.getAttribute(a)]));
     const savedPad = [input.style.paddingLeft, input.style.paddingRight];
     const holder = input.parentElement;
@@ -2845,6 +2849,7 @@ REDZ.Phone = (() => {
       }
     }
     function open(seed = "") {
+      var _a2;
       if (st.off || st.open) {
         return;
       }
@@ -2861,11 +2866,46 @@ REDZ.Phone = (() => {
       root.classList.add("is-open");
       button.setAttribute("aria-expanded", "true");
       search.value = seed;
+      st.pressed = false;
       filter();
-      search.focus();
+      if (coarse()) {
+        search.inputMode = "none";
+        fit();
+        activate(st.active, seed === "");
+        (_a2 = window.visualViewport) == null ? void 0 : _a2.addEventListener("resize", refit);
+      } else {
+        search.removeAttribute("inputmode");
+      }
+      search.focus({ preventScroll: coarse() });
       document.addEventListener("pointerdown", outside, true);
     }
+    function fit() {
+      var _a2, _b2;
+      const box = scroller(root.parentElement);
+      listbox.style.maxHeight = "";
+      const view = window.visualViewport;
+      const from = (_a2 = view == null ? void 0 : view.offsetTop) != null ? _a2 : 0;
+      const to = from + ((_b2 = view == null ? void 0 : view.height) != null ? _b2 : window.innerHeight);
+      const frame = !box || box === document.scrollingElement ? { top: from, bottom: to } : box.getBoundingClientRect();
+      const top = Math.max(frame.top, from) + (box ? parseFloat(getComputedStyle(box).scrollPaddingTop) || 0 : 0) + 8;
+      const bottom = Math.min(frame.bottom, to) - 8;
+      const over = panel.getBoundingClientRect().bottom - bottom;
+      const spare = (bottom - top < TIGHT ? panel : root).getBoundingClientRect().top - top;
+      if (box && over > 0 && spare > 0) {
+        box.scrollBy({ top: Math.min(over, spare), behavior: "instant" });
+      }
+      const room = Math.max(96, Math.floor(bottom - listbox.getBoundingClientRect().top));
+      if (room < parseFloat(getComputedStyle(listbox).maxHeight)) {
+        listbox.style.maxHeight = `${room}px`;
+      }
+    }
+    function refit() {
+      clearTimeout(later);
+      fit();
+      later = setTimeout(fit, 350);
+    }
     function close(focusButton) {
+      var _a2;
       if (!st.open) {
         return;
       }
@@ -2874,11 +2914,15 @@ REDZ.Phone = (() => {
       root.classList.remove("is-open");
       button.setAttribute("aria-expanded", "false");
       document.removeEventListener("pointerdown", outside, true);
+      (_a2 = window.visualViewport) == null ? void 0 : _a2.removeEventListener("resize", refit);
+      clearTimeout(later);
+      listbox.style.maxHeight = "";
       if (focusButton) {
         button.focus();
       }
     }
     function outside(e) {
+      st.pressed = button.contains(e.target) || e.target === search;
       if (!root.contains(e.target)) {
         close(false);
       }
@@ -2929,6 +2973,12 @@ REDZ.Phone = (() => {
         open(e.key);
       }
     });
+    listen(search, "pointerdown", () => {
+      if (search.inputMode === "none") {
+        search.inputMode = "search";
+        search.blur();
+      }
+    });
     listen(search, "input", filter);
     listen(search, "keydown", (e) => {
       const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 8, PageUp: -8 }[e.key];
@@ -2951,6 +3001,9 @@ REDZ.Phone = (() => {
       }
     });
     listen(panel, "focusout", (e) => {
+      if (e.relatedTarget === null && st.pressed) {
+        return;
+      }
       if (!panel.contains(e.relatedTarget) && e.relatedTarget !== button) {
         close(false);
       }
@@ -3041,6 +3094,18 @@ REDZ.Phone = (() => {
       console.warn(e.message);
     });
     return api;
+  }
+  function scroller(node) {
+    for (; node && node !== document.scrollingElement; node = node.parentElement) {
+      const css = getComputedStyle(node);
+      if (node.scrollHeight > node.clientHeight && /auto|scroll/.test(css.overflowY)) {
+        return node;
+      }
+      if (css.position === "fixed") {
+        return null;
+      }
+    }
+    return document.scrollingElement;
   }
   function el(tag, className, attrs = {}, text = "") {
     const node = document.createElement(tag);

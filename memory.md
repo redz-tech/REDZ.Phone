@@ -111,6 +111,12 @@ reason, and the healthy copy green.
   no click when the node pressed is replaced in that mousedown (focus leaves the input there). Write through
   `setText` / `setAttr` or a compare; the uitest «leaving the field redraws nothing in the country button» watches
   the button with a MutationObserver.
+- **A phone's keyboard covers the list** (0.5.2). Under `pointer: coarse` the search opens with `inputmode="none"`; its
+  pointerdown sets `search` and blurs it, and the same tap focuses it with the keyboard - iOS raises none for a field focused
+  already, and blur + focus in the click handler does not help. `fit()` measures against `visualViewport`. Headless Chrome
+  shows no keyboard: the uitest shrinks the screen instead, the real one is seen only on a device.
+- **Safari gives a pressed button no focus:** `focusout` comes with `relatedTarget` null, so a close there and the click's
+  toggle undo each other. `st.pressed` (set by the capturing pointerdown) tells such a press from a real leave.
 - **`window.REDZ` is shared** (the REDZ CMS puts its `REDZ.post` there). The bundle extends it
   (`var REDZ = REDZ || {}`); a script that replaces the object or declares `REDZ` with `let`/`const` loses
   `REDZ.Phone` or breaks the page. The uitest proves the bundle keeps another script's `REDZ`.
