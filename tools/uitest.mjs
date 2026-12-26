@@ -585,6 +585,30 @@ test('a phone: the list opens without the keyboard and fits what the screen leav
 	}
 });
 
+test('Safari in a dialog: the focus of a press goes to the box around the field, the second press closes the list', async (p, expect) => {
+	await p.mount({country: 'TH'});
+	const got = await p.ev(`(() => {
+		const box = document.getElementById('stage'), button = document.querySelector('.rzp-country'), root = document.querySelector('.rzp');
+		const open = () => root.classList.contains('is-open'), seen = [];
+		box.tabIndex = -1;
+		const press = () => {
+			button.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true}));
+			box.focus();
+			button.click();
+			seen.push(open());
+		};
+		press();
+		press();
+		press();
+		document.querySelector('.rzp-search').focus();
+		box.focus();
+		seen.push(open());
+		box.removeAttribute('tabindex');
+		return seen;
+	})()`);
+	expect('open, closed, open, and a real leave closes', JSON.stringify(got) === '[true,false,true,false]', got);
+});
+
 test('a mouse: the search has its usual keyboard', async (p, expect) => {
 	await p.mount({country: 'TH'});
 	await p.click('.rzp-country');

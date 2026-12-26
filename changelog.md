@@ -3,6 +3,12 @@
 All notable changes to **REDZ.Phone**. Versions are its own and independent of any host application.
 Listed newest → oldest.
 
+## 0.5.3 - The country button closes the list in Safari inside a dialog too
+- **Safari, a field in a dialog or a scrolling box:** a press on the country button gives the focus to that box, not to
+  nothing, so 0.5.2 took it for a real leave and the same press opened the list again. Any press on the button or the search
+  now holds the list until its click.
+- Found by the tourism session on an iPhone; a Samsung A07 and iOS 27 with their real keyboards show the rest of 0.5.2 right.
+
 ## 0.5.2 - On a phone the country list opens with countries in it
 - **No keyboard at the opening** (`pointer: coarse`). The list focused its search, the keyboard came up over it and only
   the empty search row was seen. Now the search opens with `inputmode="none"`; a tap on it brings the keyboard.

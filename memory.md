@@ -115,8 +115,9 @@ reason, and the healthy copy green.
   pointerdown sets `search` and blurs it, and the same tap focuses it with the keyboard - iOS raises none for a field focused
   already, and blur + focus in the click handler does not help. `fit()` measures against `visualViewport`. Headless Chrome
   shows no keyboard: the uitest shrinks the screen instead, the real one is seen only on a device.
-- **Safari gives a pressed button no focus:** `focusout` comes with `relatedTarget` null, so a close there and the click's
-  toggle undo each other. `st.pressed` (set by the capturing pointerdown) tells such a press from a real leave.
+- **Safari gives a pressed button no focus:** `focusout` comes with `relatedTarget` null, or naming the focusable box around
+  the field (a dialog, a scroller: 0.5.3), so a close there and the click's toggle undo each other. `st.pressed` (set by the
+  capturing pointerdown, over with the click or a key) tells such a press from a real leave. Test it in a dialog as well.
 - **`window.REDZ` is shared** (the REDZ CMS puts its `REDZ.post` there). The bundle extends it
   (`var REDZ = REDZ || {}`); a script that replaces the object or declares `REDZ` with `let`/`const` loses
   `REDZ.Phone` or breaks the page. The uitest proves the bundle keeps another script's `REDZ`.

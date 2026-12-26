@@ -545,9 +545,13 @@ export function field(input, options = {}) {
 			e.preventDefault();
 		}
 	});
-	// Safari gives a pressed button no focus: closed here, the list would open again on the same press.
+	// Safari gives a pressed button no focus: closed here, the list would open again on the same press. The focus goes
+	// nowhere, or to what can hold it around the field (a dialog, a scrolling box); the press is over with its click.
+	['click', 'keydown', 'pointercancel'].forEach((type) => listen(root, type, () => {
+		st.pressed = false;
+	}, true));
 	listen(panel, 'focusout', (e) => {
-		if (e.relatedTarget === null && st.pressed) {
+		if (st.pressed) {
 			return;
 		}
 		if (!panel.contains(e.relatedTarget) && e.relatedTarget !== button) {
