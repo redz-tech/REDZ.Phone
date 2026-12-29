@@ -3,6 +3,12 @@
 All notable changes to **REDZ.Phone**. Versions are its own and independent of any host application.
 Listed newest → oldest.
 
+## 0.5.4 - Android's Back closes the open country list, not the dialog under it
+- **The browser's own "close" request** (the Back gesture of Chrome on Android) went past the open list to the dialog around
+  the field, and the form was asked to close. The open list takes it now with a `CloseWatcher`; the next Back is the dialog's.
+- **Escape with the focus on the country button** closes the list under it in every browser; it closed the dialog before.
+- Found by the tourism session on a Samsung phone.
+
 ## 0.5.3 - The country button closes the list in Safari inside a dialog too
 - **Safari, a field in a dialog or a scrolling box:** a press on the country button gives the focus to that box, not to
   nothing, so 0.5.2 took it for a real leave and the same press opened the list again. Any press on the button or the search

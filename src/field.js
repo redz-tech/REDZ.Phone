@@ -74,6 +74,7 @@ export function field(input, options = {}) {
 	};
 	let codes = {};
 	let later = 0;
+	let back = null;
 
 	const saved = Object.fromEntries(SAVED.map((a) => [a, input.getAttribute(a)]));
 	const savedPad = [input.style.paddingLeft, input.style.paddingRight];
@@ -413,6 +414,11 @@ export function field(input, options = {}) {
 		}
 		search.focus({preventScroll: coarse()});
 		document.addEventListener('pointerdown', outside, true);
+		// The browser's own "close" (Android's Back) goes to the newest watcher: with none here it would close the dialog under the list.
+		if (window.CloseWatcher) {
+			back = new window.CloseWatcher();
+			back.onclose = () => close(true);
+		}
 	}
 
 	// The part of the screen the keyboard leaves takes the list: the nearest scroller moves it in, the field staying over
@@ -449,6 +455,8 @@ export function field(input, options = {}) {
 			return;
 		}
 		st.open = false;
+		back?.destroy();
+		back = null;
 		panel.hidden = true;
 		root.classList.remove('is-open');
 		button.setAttribute('aria-expanded', 'false');
@@ -535,7 +543,10 @@ export function field(input, options = {}) {
 			if (st.visible[st.active]) {
 				choose(st.visible[st.active].iso);
 			}
-		} else if (e.key === 'Escape') {
+		}
+	});
+	listen(root, 'keydown', (e) => {
+		if (e.key === 'Escape' && st.open) {
 			e.preventDefault();
 			close(true);
 		}

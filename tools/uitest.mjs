@@ -609,6 +609,57 @@ test('Safari in a dialog: the focus of a press goes to the box around the field,
 	expect('open, closed, open, and a real leave closes', JSON.stringify(got) === '[true,false,true,false]', got);
 });
 
+// The browser's own "close" (Android's Back, Esc that no script took) is asked here by Esc hidden from the page's scripts.
+const inDialog = `(() => {
+	const d = document.createElement('dialog');
+	d.id = 'win';
+	document.body.append(d);
+	d.append(document.getElementById('stage'));
+	d.showModal();
+	window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); } }, true);
+})()`;
+const openNow = `(document.getElementById('win').open ? 'dialog ' : '') + (document.querySelector('.rzp')?.classList.contains('is-open') ? 'list ' : '') + (document.activeElement.classList.contains('rzp-country') ? 'button' : '')`;
+
+test('the system asks to close in a dialog: the open list first, then the dialog', async (p, expect) => {
+	await p.mount({country: 'TH'});
+	await p.ev(inDialog);
+	await sleep(100);
+	await p.click('.rzp-country');
+	expect('both open', await p.ev(openNow) === 'dialog list ', await p.ev(openNow));
+	await p.key('Escape');
+	expect('the list closed, the dialog stays, the focus on the button', await p.ev(openNow) === 'dialog button', await p.ev(openNow));
+	await p.click('.rzp-country');
+	await p.type('gree');
+	await p.key('Enter');
+	expect('a country picked closes the list', await p.ev(openNow) === 'dialog ', await p.ev(openNow));
+	await p.key('Escape');
+	expect('with the list closed the dialog closes at once', await p.ev(openNow) === '', await p.ev(openNow));
+});
+
+test('a field taken off the page with its list open leaves the next close to the dialog', async (p, expect) => {
+	await p.mount({country: 'TH'});
+	await p.ev(inDialog);
+	await sleep(100);
+	await p.click('.rzp-country');
+	expect('both open', await p.ev(openNow) === 'dialog list ', await p.ev(openNow));
+	await p.ev(`document.getElementById('stage').replaceChildren()`);
+	await p.key('Escape');
+	expect('the dialog closed', await p.ev(openNow) === '', await p.ev(openNow));
+});
+
+test('Esc on the country button under an open list closes the list, not the dialog, in a browser without CloseWatcher', async (p, expect) => {
+	await p.ev('delete window.CloseWatcher');
+	await p.mount({country: 'TH'});
+	await p.ev(`(() => { const d = document.createElement('dialog'); d.id = 'win'; document.body.append(d); d.append(document.getElementById('stage')); d.showModal(); })()`);
+	await sleep(100);
+	await p.click('.rzp-country');
+	await p.focus('.rzp-country');
+	expect('the list is open under the button', await p.ev(`document.querySelector('.rzp').classList.contains('is-open')`));
+	await p.key('Escape');
+	expect('the list closed', !await p.ev(`document.querySelector('.rzp').classList.contains('is-open')`));
+	expect('the dialog stays', await p.ev(`document.getElementById('win').open`));
+});
+
 test('a mouse: the search has its usual keyboard', async (p, expect) => {
 	await p.mount({country: 'TH'});
 	await p.click('.rzp-country');
@@ -768,12 +819,13 @@ const cdp = new Cdp(chrome.url);
 let failed = 0;
 try {
 	await cdp.open();
-	const {targetId} = await cdp.send('Target.createTarget', {url: 'about:blank'});
-	const {sessionId} = await cdp.send('Target.attachToTarget', {targetId, flatten: true});
-	const p = new Page(cdp, sessionId, `http://127.0.0.1:${server.address().port}/`);
-	await p.send('Page.enable');
-	await p.send('Emulation.setDeviceMetricsOverride', {width: 800, height: 900, deviceScaleFactor: 1, mobile: false});
 	for (const t of tests) {
+		// A tab of its own: headless Chrome may draw no more frames in a tab where a dialog closed, and the next click waits for one.
+		const {targetId} = await cdp.send('Target.createTarget', {url: 'about:blank'});
+		const {sessionId} = await cdp.send('Target.attachToTarget', {targetId, flatten: true});
+		const p = new Page(cdp, sessionId, `http://127.0.0.1:${server.address().port}/`);
+		await p.send('Page.enable');
+		await p.send('Emulation.setDeviceMetricsOverride', {width: 800, height: 900, deviceScaleFactor: 1, mobile: false});
 		const failures = [];
 		const expect = (label, ok, got) => {
 			if (!ok) {
@@ -789,6 +841,7 @@ try {
 		failed += failures.length ? 1 : 0;
 		console.log(`${failures.length ? 'FAIL' : 'ok  '} ${t.name}`);
 		failures.forEach((f) => console.log(`       ${f}`));
+		await cdp.send('Target.closeTarget', {targetId});
 	}
 	console.log(`screenshots of the demo: ${path.relative(ROOT, SHOTS)}/demo-*.png`);
 } finally {

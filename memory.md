@@ -118,6 +118,10 @@ reason, and the healthy copy green.
 - **Safari gives a pressed button no focus:** `focusout` comes with `relatedTarget` null, or naming the focusable box around
   the field (a dialog, a scroller: 0.5.3), so a close there and the click's toggle undo each other. `st.pressed` (set by the
   capturing pointerdown, over with the click or a key) tells such a press from a real leave. Test it in a dialog as well.
+- **The browser's "close" request is not a key** (0.5.4). Android's Back sends no `keydown`: it goes to the newest `CloseWatcher`, and an
+  open `<dialog>` is one. The open list holds a watcher of its own and destroys it in `close()`. The uitest asks for it by Esc hidden
+  from the page's scripts, the same way through the browser. After a dialog closes, headless Chrome may draw no more frames in that
+  tab and every later click hangs: each scenario has a tab of its own.
 - **`window.REDZ` is shared** (the REDZ CMS puts its `REDZ.post` there). The bundle extends it
   (`var REDZ = REDZ || {}`); a script that replaces the object or declares `REDZ` with `let`/`const` loses
   `REDZ.Phone` or breaks the page. The uitest proves the bundle keeps another script's `REDZ`.
